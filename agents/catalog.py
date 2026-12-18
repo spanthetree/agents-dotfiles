@@ -5,7 +5,7 @@ import re
 import yaml
 
 
-root = Path(__file__).resolve().parents[2]
+root = Path(__file__).resolve().parents[1]
 
 
 def checked_names(entries, filename):
@@ -21,11 +21,11 @@ def relative(path):
     return path and not path.startswith(('/', '-')) and '..' not in Path(path).parts
 
 
-local = Path.home() / '.config/dotfiles'
+local = Path.home() / '.config/agents-dotfiles'
 
 
 def read(name):
-    """The machine's own copy in ~/.config/dotfiles wins (an empty file lists nothing), else the repo's."""
+    """The machine's own copy in ~/.config/agents-dotfiles wins (an empty file lists nothing), else the repo's."""
     path = local / name if (local / name).is_file() else root / name
     try:
         return path, yaml.safe_load(path.read_text()) or {}

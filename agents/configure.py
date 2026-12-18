@@ -1,4 +1,4 @@
-"""Install, check or undo the per-user parts of the agent setup. Static files use install.sh LINKS."""
+"""Install, check or undo the per-user parts of the agent setup. Static files are install.sh's LINKS."""
 import copy
 import hashlib
 import json
@@ -14,18 +14,18 @@ import tomllib
 HOME = Path.home()
 SOURCE = Path(__file__).parent
 CATALOG = runpy.run_path(str(SOURCE / 'catalog.py'))
-CACHE = HOME / '.local/share/dotfiles'
+CACHE = HOME / '.local/share/agents-dotfiles'  # fetched skills, and MCP packages' relative commands
 SHARED = HOME / '.agents'
 OC = HOME / '.config/opencode'
 CODEX = HOME / '.codex'
 CLAUDE = HOME / '.claude'
 BIN = HOME / '.local/bin'
-STATE = Path(os.getenv('XDG_STATE_HOME', HOME / '.local/state')) / 'dotfiles/agents.json'
+STATE = Path(os.getenv('XDG_STATE_HOME', HOME / '.local/state')) / 'agents-dotfiles/agents.json'
 LAUNCH = str(BIN / 'agent-mcp')
 action = sys.argv[1]
 os.umask(0o077)
 changes = []
-START, END = '<!-- dotfiles:agents -->', '<!-- /dotfiles:agents -->'
+START, END = '<!-- dotfiles:agents -->', '<!-- /dotfiles:agents -->'  # kept from dotfiles: rollback history names them
 
 def read(path):
     return path.read_text() if path.is_file() else None
@@ -140,7 +140,7 @@ def rollback(path, history):
 def skill_rules(name):
     """A skill's SKILL.md without its frontmatter: a local copy first, then the fetched package."""
     revs = [s['revision'] for s in CATALOG['skills'] if s['name'] == name]
-    for p in [SHARED / 'skills' / name / 'SKILL.md', *(CACHE / 'agent-skills' / r / name / 'SKILL.md' for r in revs)]:
+    for p in [SHARED / 'skills' / name / 'SKILL.md', *(CACHE / 'skills' / r / name / 'SKILL.md' for r in revs)]:
         if p.is_file():
             return re.sub(r'\A---\n.*?\n---\n', '', p.read_text(), flags=re.S).strip()
     return f'The {name} skill is not installed on this machine. Report it.'
@@ -191,11 +191,11 @@ def skills():
                 sources.setdefault(f.parent.name, []).append(f.parent)
     for skill in CATALOG['skills']:
         name, rev = skill['name'], skill['revision']
-        package = CACHE / 'agent-skills' / rev / name
+        package = CACHE / 'skills' / rev / name
         if (package / 'SKILL.md').is_file():
             sources.setdefault(name, [package])
-        elif (CACHE / 'agent-skills/skills.yaml').is_file() and name not in sources:
-            raise ValueError(f'Missing skill package: {name}. Re-run with packages enabled.')
+        elif (CACHE / 'skills/skills.yaml').is_file() and name not in sources:
+            raise ValueError(f'Missing skill package: {name}. Re-run install.sh.')
     for name, paths in sources.items():
         shared = SHARED / 'skills' / name
         source = paths[0]
@@ -290,7 +290,8 @@ def adapters(servers):
         cmd = str(BIN / 'agent-wiki') + ' codex'
         if not any(h.get('command') == cmd for g in group for h in g.get('hooks', [])):
             group.append({'hooks': [{'type': 'command', 'command': cmd, 'timeout': 5}]})
-    merge(CODEX / 'hooks.json', hooks)
+    if (BIN / 'agent-wiki').exists():  # project-wiki's: without it, Codex gets no wiki hook
+        merge(CODEX / 'hooks.json', hooks)
 
     def opencode(d):
         if not d:

@@ -1,0 +1,24 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/), tagged `vX.Y.Z`.
+
+## [1.0.0] - 2026-12-19
+
+Split out of [dotfiles](https://github.com/spanthetree/dotfiles) 8.7.1, with its history.
+
+### Added
+
+- `install.sh`: installs on its own, on any Linux or WSL (`--check`, `--uninstall`, `--no-deps`). It fetches the
+  skills and runs `mcp.yaml`'s recipes itself (`agents/mcp.py`), which dotfiles' package manager did before. A file
+  a link replaces is kept in `~/.local/state/agents-dotfiles/backup/` and put back by `--uninstall`.
+
+### Changed
+
+- Per-machine catalogs moved from `~/.config/dotfiles/` to `~/.config/agents-dotfiles/`, the rollback history from
+  `~/.local/state/dotfiles/` to `~/.local/state/agents-dotfiles/`, fetched skills and MCP packages to
+  `~/.local/share/agents-dotfiles/`. `install.sh` moves the old ones once, so `--uninstall` still undoes what
+  dotfiles did. The managed block in `AGENTS.md` keeps its `<!-- dotfiles:agents -->` markers.
+- Without project-wiki's `agent-wiki`, Codex gets no wiki hook and OpenCode no wiki plugin. The Happier drop-in is
+  linked only where `happier` is installed.
+
+[1.0.0]: https://github.com/spanthetree/agents-dotfiles/releases/tag/v1.0.0

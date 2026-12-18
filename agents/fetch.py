@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-root = Path.home() / '.local/share/dotfiles/agent-skills'
+root = Path.home() / '.local/share/agents-dotfiles/skills'
 catalog = runpy.run_path(str(Path(__file__).with_name('catalog.py')))
 os.umask(0o077)
 root.mkdir(parents=True, exist_ok=True)

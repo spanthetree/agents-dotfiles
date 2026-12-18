@@ -1,13 +1,9 @@
 # shellcheck shell=bash
-# Each case runs the real install.cmd with a clean HOME, no accounts and no model traffic.
-yaml <<'EOF'
-linux:
-  - git
-EOF
+# Each case runs the real install.sh with a clean HOME, no accounts and no model traffic.
 # The repo ships no MCP servers: two fixture servers, run by the stub tools setup makes.
 cat >| mcp.yaml <<'EOF'
 linux:
-  - name: dotfiles-rea
+  - name: rea
     server:
       name: rea
       command: rea/bin/node
@@ -16,7 +12,7 @@ linux:
         - mcp
     script: 'true'
     uninstall: 'true'
-  - name: dotfiles-craft-anything
+  - name: craft-anything
     server:
       name: craft-anything
       command: craft-anything/bin/craft-anything-cli
@@ -29,27 +25,27 @@ EOF
 setup() {
   export HOME="/tmp/home-$1"
   export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
-  mkdir -p "$HOME"/{.antidote,.tmux/plugins/tmux-resurrect,.tmux/plugins/tmux-continuum,.local/bin}
-  git config --global --add safe.directory /d
+  mkdir -p "$HOME/.local/bin"
+  git config --global --add safe.directory '*'
   # Give config-only installs synthetic package outputs with the real manifest layout.
   /usr/bin/python3 -I - <<'PYTHON'
 from pathlib import Path
 import yaml
 for entry in yaml.safe_load(Path('skills.yaml').read_text())['skills']:
-    path = Path.home()/'.local/share/dotfiles/agent-skills'/entry['revision']/entry['name']
+    path = Path.home()/'.local/share/agents-dotfiles/skills'/entry['revision']/entry['name']
     path.mkdir(parents=True, exist_ok=True)
     (path/'SKILL.md').write_text(entry['name'] + '\n')
 PYTHON
-  mkdir -p ~/.local/share/dotfiles/rea/bin
+  mkdir -p ~/.local/share/agents-dotfiles/rea/bin
   for tool in node rea craft-anything-cli; do
     printf '#!/bin/sh\necho "$@"\n' > "$HOME/.local/bin/$tool"
     chmod +x "$HOME/.local/bin/$tool"
   done
-  ln -s ~/.local/bin/{node,rea} ~/.local/share/dotfiles/rea/bin/
+  ln -s ~/.local/bin/{node,rea} ~/.local/share/agents-dotfiles/rea/bin/
 }
-run_install() { ./install.cmd --no-packages --no-fx </dev/null; }
-purge() { ./install.cmd --uninstall --yes --no-fx </dev/null; }
-check() { ./install.cmd --check --no-fx; }
+run_install() { ./install.sh --no-deps </dev/null; }
+purge() { ./install.sh --uninstall </dev/null; }
+check() { ./install.sh --check; }
 
 step 'fresh, parity, re-run and drift'
 setup fresh
@@ -81,7 +77,7 @@ for name in ['rea','craft-anything']:
     assert oc['mcp'][name]['command'] == [claude['mcpServers'][name]['command'], name]
     assert oc['mcp'][name]['command'][0] == codex['mcp_servers'][name]['command']
 PY
-proof=$(sha256sum ~/.codex/config.toml ~/.codex/hooks.json ~/.claude.json ~/.agents/AGENTS.md ~/.local/state/dotfiles/agents.json)
+proof=$(sha256sum ~/.codex/config.toml ~/.claude.json ~/.agents/AGENTS.md ~/.local/state/agents-dotfiles/agents.json)
 run_install
 ok 'no rewrite or duplicate on rerun' sha256sum -c - <<<"$proof"
 command rm ~/.claude/skills/caveman
@@ -95,18 +91,14 @@ ok 'standalone launcher without Claude home' agent-mcp rea
 no 'unknown server rejected' agent-mcp unknown
 mv /tmp/unused.json ~/.claude.json
 mv /tmp/unused ~/.claude
-step 'wiki context across agents'
-w=$HOME/wiki
-mkdir -p "$w/projects/case"
-printf 'id\ttype\ttitle\trepo\tpath\ncase\tproject\tCase\tgit/demo\tprojects/case\n' > "$w/items.tsv"
-echo '# Case' > "$w/projects/case/case.md"
-echo first > "$w/projects/case/handoff.md"
-export PROJECT_WIKIS=$w
-digest=$(agent-wiki start case | tail -1 | awk '{print $NF}')
-no 'unchanged rejected' agent-wiki check case "$digest"
-echo updated >> "$w/projects/case/handoff.md"
-ok 'changed accepted' agent-wiki check case "$digest"
-unset PROJECT_WIKIS
+step 'without project-wiki: no wiki hook for Codex, no OpenCode plugin'
+no 'no Codex hook' grep -q agent-wiki ~/.codex/hooks.json
+no 'no OpenCode plugin' test -e ~/.config/opencode/plugins/agent-wiki.js
+printf '#!/bin/sh\n' > ~/.local/bin/agent-wiki && chmod +x ~/.local/bin/agent-wiki
+run_install
+ok 'with agent-wiki: the Codex hook' grep -q agent-wiki ~/.codex/hooks.json
+ok '  and the OpenCode plugin' test -L ~/.config/opencode/plugins/agent-wiki.js
+ok 'clean' check
 purge
 no 'fresh removed' test -e ~/.codex/config.toml
 no 'managed skill removed' test -e ~/.agents/skills/caveman
@@ -114,17 +106,17 @@ no 'launcher gone' test -L ~/.local/bin/agent-mcp
 
 step 'existing work settings and credentials'
 setup work
-mkdir -p ~/.claude/skills/caveman ~/.config/opencode ~/.codex ~/.config/dotfiles
+mkdir -p ~/.claude/skills/caveman ~/.config/opencode ~/.codex ~/.config/project-wiki
 echo local > ~/.claude/skills/caveman/SKILL.md
 echo '# local' > ~/.claude/CLAUDE.md
 echo '# notes' > ~/.codex/AGENTS.md
 echo 'approval_policy = "never"' > ~/.codex/config.toml
 echo '{"hooks":{"Stop":[{"hooks":[]}]}}' > ~/.codex/hooks.json
 echo 'local login' > ~/.codex/auth.json
-echo '# local wiki routing' > ~/.config/dotfiles/wikis
+echo '# local wiki routing' > ~/.config/project-wiki/wikis
 echo '{"mcpServers":{"rea":{"command":"/bin/echo","args":["custom"]},"other":{"type":"http"}},"theme":"light"}' > ~/.claude.json
 printf '{\n // enterprise\n "model":"internal/model","permission":{"bash":"deny"},\n}\n' > ~/.config/opencode/opencode.jsonc
-before=$(sha256sum ~/.claude.json ~/.claude/CLAUDE.md ~/.codex/{hooks.json,config.toml,auth.json,AGENTS.md} ~/.config/opencode/opencode.jsonc ~/.config/dotfiles/wikis ~/.claude/skills/caveman/SKILL.md)
+before=$(sha256sum ~/.claude.json ~/.claude/CLAUDE.md ~/.codex/{hooks.json,config.toml,auth.json,AGENTS.md} ~/.config/opencode/opencode.jsonc ~/.config/project-wiki/wikis ~/.claude/skills/caveman/SKILL.md)
 run_install
 run_install
 ok 'preserved work overrides' grep -q '"bash": "deny"' ~/.config/opencode/opencode.jsonc
@@ -180,7 +172,7 @@ run_install
 run_install
 ok 'pilot went through twice' check
 ok 'shared MCP preserved' grep -qx pilot < <(agent-mcp rea)
-ok 'journal is private' test "$(stat -c %a ~/.local/state/dotfiles/agents.json)" = 600
+ok 'journal is private' test "$(stat -c %a ~/.local/state/agents-dotfiles/agents.json)" = 600
 printf '\n[projects.example]\ntrust_level = "trusted"\n' >> ~/.codex/config.toml
 purge
 ok 'existing setup restored' sha256sum -c - <<<"$before"
@@ -195,7 +187,7 @@ echo '# my original policy' > ~/.codex/AGENTS.md
 echo '{"model":"local/first"}' > ~/.config/opencode/opencode.json
 run_install
 no 'no shadow JSONC' test -e ~/.config/opencode/opencode.jsonc
-echo 'upgraded policy' >> linux/agents/house.md
+echo 'upgraded policy' >> agents/house.md
 run_install
 echo '# later note' >> ~/.codex/AGENTS.md
 sed -i 's|local/first|local/second|' ~/.config/opencode/opencode.json
@@ -215,7 +207,7 @@ doc['skills'].append(dict(name='example-skill', github='example/repo', revision=
 p.write_text(yaml.safe_dump(doc))
 PYTHON
 cat >>mcp.yaml <<'YAML'
-  - name: dotfiles-example
+  - name: example
     server:
       name: example-test
       command: example/bin/test
@@ -235,36 +227,63 @@ ok 'clean with extra entries' check
 purge
 no 'additional skill removed' test -e ~/.agents/skills/example-skill
 
-step 'per-machine catalogs in ~/.config/dotfiles replace the repo files; an empty one lists nothing'
+step 'per-machine catalogs in ~/.config/agents-dotfiles replace the repo files; an empty one lists nothing'
 setup local
-mkdir -p ~/.config/dotfiles
+mkdir -p ~/.config/agents-dotfiles
 /usr/bin/python3 -I -c 'import yaml; from pathlib import Path
 skills = [s for s in yaml.safe_load(open("skills.yaml"))["skills"] if s["name"] == "caveman"]
-Path.home().joinpath(".config/dotfiles/skills.yaml").write_text(yaml.safe_dump({"skills": skills}))'
-: >| ~/.config/dotfiles/mcp.yaml
+Path.home().joinpath(".config/agents-dotfiles/skills.yaml").write_text(yaml.safe_dump({"skills": skills}))'
+: >| ~/.config/agents-dotfiles/mcp.yaml
 run_install
 ok 'listed skill' test -f ~/.agents/skills/caveman/SKILL.md
 no 'unlisted skill' test -e ~/.agents/skills/grilling
 no 'no MCP servers' grep -Fq '[mcp_servers.rea]' ~/.codex/config.toml
 ok 'clean with local catalogs' check
-: >| ~/.config/dotfiles/packages.yaml
-/usr/bin/python3 -I - <<'PYTHON'
-import runpy
-from pathlib import Path
-load = runpy.run_path('/repo/linux/packages.py')['load']
-assert load('linux') == [], 'empty local packages.yaml lists nothing'
-assert load('windows'), 'Windows apps still come from the repo'
-Path.home().joinpath('.config/dotfiles/packages.yaml').write_text('linux:\n  - git\n  - include: skills.yaml\n  - include: mcp.yaml\n')
-assert [p['name'] for p in load('linux')] == ['git'], 'local includes resolve to the local files'
-PYTHON
-echo '  ok: local packages.yaml and includes'
-cp ~/.config/dotfiles/skills.yaml ~/skills.yaml.good
-printf 'skills:\n    github: a/b\n  - name: x\n' >| ~/.config/dotfiles/skills.yaml
-status=0; broken=$(/usr/bin/python3 -I /repo/linux/agents/catalog.py 2>&1) || status=$?
+cp ~/.config/agents-dotfiles/skills.yaml ~/skills.yaml.good
+printf 'skills:\n    github: a/b\n  - name: x\n' >| ~/.config/agents-dotfiles/skills.yaml
+status=0; broken=$(/usr/bin/python3 -I agents/catalog.py 2>&1) || status=$?
 ok 'broken catalog fails' test "$status" = 1
-ok 'broken catalog names its file and line' grep -qx '[~]/.config/dotfiles/skills.yaml: line 3, column 3: expected <block end>.*' <<<"$broken"
-status=0; broken=$(/usr/bin/python3 -I -c 'import runpy; runpy.run_path("/repo/linux/packages.py")["load"]("linux")' 2>&1) || status=$?
-ok 'broken include fails' test "$status" = 1
-ok 'broken include names its file and line' grep -qx '[~]/.config/dotfiles/skills.yaml: line 3, column 3: .*' <<<"$broken"
-mv ~/skills.yaml.good ~/.config/dotfiles/skills.yaml
+ok 'broken catalog names its file and line' grep -qx '[~]/.config/agents-dotfiles/skills.yaml: line 3, column 3: expected <block end>.*' <<<"$broken"
+mv ~/skills.yaml.good ~/.config/agents-dotfiles/skills.yaml
 purge
+
+step 'mcp.yaml recipes: run once, recorded, uninstalled when taken out'
+setup recipes
+cp mcp.yaml ~/mcp.yaml.good
+cat >>mcp.yaml <<'YAML'
+  - name: marker
+    server:
+      name: marker
+      command: marker/run
+      args: []
+    skip_if: test -x marker/run
+    script: mkdir -p marker && printf '#!/bin/sh\n' > marker/run && chmod +x marker/run
+    uninstall: rm -rf marker
+YAML
+run_install
+ok 'recipe ran in the share folder' test -x ~/.local/share/agents-dotfiles/marker/run
+ok '  recorded' grep -q '"marker"' ~/.local/state/agents-dotfiles/mcp.json
+cp ~/mcp.yaml.good mcp.yaml
+no 'check: an entry left mcp.yaml' check
+run_install
+no 'taken out: uninstalled' test -e ~/.local/share/agents-dotfiles/marker
+purge
+
+step 'a machine set up by dotfiles before the split'
+setup moved
+mkdir -p ~/.config/dotfiles ~/.local/state/dotfiles ~/.local/share/dotfiles
+mv ~/.local/share/agents-dotfiles/skills ~/.local/share/dotfiles/agent-skills
+/usr/bin/python3 -I -c 'import yaml; from pathlib import Path
+skills = [s for s in yaml.safe_load(open("skills.yaml"))["skills"] if s["name"] == "caveman"]
+Path.home().joinpath(".config/dotfiles/skills.yaml").write_text(yaml.safe_dump({"skills": skills}))'
+run_install
+ok 'catalog moved' test -f ~/.config/agents-dotfiles/skills.yaml
+ok 'fetched skills moved' test -d ~/.local/share/agents-dotfiles/skills
+mv ~/.local/state/agents-dotfiles/agents.json ~/.local/state/dotfiles/agents.json  # history where dotfiles kept it
+command rm -rf ~/.local/state/agents-dotfiles
+run_install
+ok 'rollback history moved' test -f ~/.local/state/agents-dotfiles/agents.json
+no '  none left behind' test -e ~/.local/state/dotfiles/agents.json
+ok 'clean after the move' check
+purge
+no 'its history still undoes the old install' test -e ~/.codex/config.toml
