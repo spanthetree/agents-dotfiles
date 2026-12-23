@@ -31,7 +31,7 @@ billing and model selection before using a migrated profile.
 | Location | Purpose |
 | --- | --- |
 | `~/.agents/AGENTS.md` | Shared [house rules](../agents/house.md), with the caveman, i-have-adhd and ponytail rules inlined from their skills. Fresh client instruction files link here. Existing local text stays with a managed block appended. |
-| `~/.agents/rules/` | The shared policy (`house.md`), plus project-wiki's wiki and artifacts guidance where it's installed. |
+| `~/.agents/rules/` | The shared policy (`house.md`) places new Git worktrees under `/tmp` to keep temporary checkouts out of project discovery. This folder also contains project-wiki guidance where installed. |
 | `~/.agents/skills/` | Local skills take priority. The installer fetches public defaults at pinned Git revisions. Claude gets links. Codex and OpenCode discover the shared directory. |
 | `~/.agents/mcp.json` | Machine-local stdio definitions for the servers in `mcp.yaml`. Clients call `~/.local/bin/agent-mcp NAME`. Only use commands and arguments without secrets here. |
 | `~/.agents/memory/` | Optional read-only notes for this account. Only create `MEMORY.md` here for notes intended for every agent in this home. |

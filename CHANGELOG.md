@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 - Codex: with project-wiki's `wiki` installed, `~/.codex/hooks.json` also gets `wiki hook prompt`, `stop` and
   `session-end`, so Codex sessions get prompt routing, idle handoffs and the session-end backstop like Claude Code.
+- House rules: agents create new Git worktrees in a unique directory under `/tmp`, out of project discovery.
 
 ## [1.0.0] - 2026-12-19
 
