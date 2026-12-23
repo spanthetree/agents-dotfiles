@@ -286,10 +286,15 @@ def adapters(servers):
     update(conf, before, prefix + text)
 
     def hooks(d):
-        group = d.setdefault('hooks', {}).setdefault('SessionStart', [])
-        cmd = str(BIN / 'agent-wiki') + ' codex'
-        if not any(h.get('command') == cmd for g in group for h in g.get('hooks', [])):
-            group.append({'hooks': [{'type': 'command', 'command': cmd, 'timeout': 5}]})
+        # agent-wiki codex records the session's item; project-wiki's wiki hook reads it for the rest
+        want = {'SessionStart': (str(BIN / 'agent-wiki') + ' codex', 5)}
+        if (BIN / 'wiki').exists():
+            want |= {e: (f'{BIN / "wiki"} hook {n}', 30)
+                     for e, n in [('UserPromptSubmit', 'prompt'), ('Stop', 'stop'), ('SessionEnd', 'session-end')]}
+        for event, (cmd, timeout) in want.items():
+            group = d.setdefault('hooks', {}).setdefault(event, [])
+            if not any(h.get('command') == cmd for g in group for h in g.get('hooks', [])):
+                group.append({'hooks': [{'type': 'command', 'command': cmd, 'timeout': timeout}]})
     if (BIN / 'agent-wiki').exists():  # project-wiki's: without it, Codex gets no wiki hook
         merge(CODEX / 'hooks.json', hooks)
 
@@ -372,7 +377,7 @@ def install():
                 path.rename(backup)
             path.symlink_to(os.path.relpath(target, path.parent))
         print('agents: private rollback data in', STATE)
-    print(f'agents: {len(servers)} MCP adapters. Review SessionStart with /hooks in Codex.')
+    print(f'agents: {len(servers)} MCP adapters. Review the wiki hooks with /hooks in Codex.')
     return 0
 
 

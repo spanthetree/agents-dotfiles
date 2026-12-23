@@ -97,6 +97,13 @@ no 'no OpenCode plugin' test -e ~/.config/opencode/plugins/agent-wiki.js
 printf '#!/bin/sh\n' > ~/.local/bin/agent-wiki && chmod +x ~/.local/bin/agent-wiki
 run_install
 ok 'with agent-wiki: the Codex hook' grep -q agent-wiki ~/.codex/hooks.json
+no '  no wiki hook without wiki' grep -q 'wiki hook' ~/.codex/hooks.json
+printf '#!/bin/sh\n' > ~/.local/bin/wiki && chmod +x ~/.local/bin/wiki
+run_install
+ok '  with wiki: prompt, stop and session-end too' python3 -c "
+import json; h = json.load(open('$HOME/.codex/hooks.json'))['hooks']
+assert all(any(x['command'].endswith('wiki hook ' + n) for g in h[e] for x in g['hooks'])
+           for e, n in [('UserPromptSubmit', 'prompt'), ('Stop', 'stop'), ('SessionEnd', 'session-end')])"
 ok '  and the OpenCode plugin' test -L ~/.config/opencode/plugins/agent-wiki.js
 ok 'clean' check
 purge
