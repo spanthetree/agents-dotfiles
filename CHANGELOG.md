@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+- House rules: start and hand off with project-wiki's `wiki context` and `wiki handoff`, and skip the rules files a client
+  has already loaded.
 - Codex: with project-wiki's `wiki` installed, `~/.codex/hooks.json` also gets `wiki hook prompt`, `stop` and
   `session-end`, so Codex sessions get prompt routing, idle handoffs and the session-end backstop like Claude Code.
 - House rules: agents create new Git worktrees in a unique directory under `/tmp`, out of project discovery.
