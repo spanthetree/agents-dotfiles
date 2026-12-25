@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+- `install.sh --audit`: reports where Claude Code, Codex and OpenCode no longer get the same rules, skills, MCP servers
+  or wiki hooks (exit 1), and what is local to this machine. Read-only.
 - House rules: start and hand off with project-wiki's `wiki context` and `wiki handoff`, and skip the rules files a client
   has already loaded.
 - Codex: with project-wiki's `wiki` installed, `~/.codex/hooks.json` also gets `wiki hook prompt`, `stop` and

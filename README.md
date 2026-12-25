@@ -11,7 +11,7 @@
 
 ```sh
 ghq get spanthetree/agents-dotfiles                                   # or: git clone https://github.com/spanthetree/agents-dotfiles
-"$(ghq root)/github.com/spanthetree/agents-dotfiles/install.sh"       # --check, --uninstall
+"$(ghq root)/github.com/spanthetree/agents-dotfiles/install.sh"       # --check, --audit, --uninstall
 ```
 
 One agent setup for Claude Code, Codex and OpenCode, from YAML catalogs: the same house rules, the same pinned

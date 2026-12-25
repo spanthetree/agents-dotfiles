@@ -4,10 +4,11 @@ What each file is, and where `install.sh` links it.
 
 | File | Linked to | What |
 |---|---|---|
-| `install.sh` | | the installer: `--check`, `--uninstall`, `--no-deps` |
+| `install.sh` | | the installer: `--check`, `--audit`, `--uninstall`, `--no-deps` |
 | `skills.yaml`, `mcp.yaml`, `plugins.yaml` | (read in place) | the catalogs; a copy in `~/.config/agents-dotfiles/` replaces one per machine |
 | `agents/house.md` | `~/.agents/rules/house.md` | the house rules, also inlined in `~/.agents/AGENTS.md` |
 | `agents/configure.py` | | merges rules, skills, MCP servers and plugins into each client, with rollback (`install`, `plan`, `check`, `remove`) |
+| `agents/audit.py` | | compares what the three clients get (`install.sh --audit`), read-only |
 | `agents/catalog.py` | | reads and checks the catalogs |
 | `agents/fetch.py` | | fetches the pinned skills into `~/.local/share/agents-dotfiles/skills/`, running nothing from the checkout |
 | `agents/mcp.py` | | runs `mcp.yaml`'s package recipes, and uninstalls the ones it ran |

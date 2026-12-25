@@ -73,6 +73,19 @@ cannot identify its writer. Codex has a SessionStart adapter and OpenCode a sess
 When hooks are unavailable or the session changes repos, use the command directly.
 Claude's existing background fallback is specific to Claude.
 
+## Checking for drift
+
+`install.sh --check` says whether the installer has work to do. `install.sh --audit` runs it, then compares what
+Claude Code, Codex and OpenCode get, whoever put it there. It changes nothing and starts no client or server.
+
+- **drift** (exit 1): a rule or skill only one client has, an MCP server missing from a client or refused by
+  `agent-mcp`, or a Codex wiki hook that is off or not trusted yet.
+- **note** (exit 0): local choices another machine won't have, such as text outside the managed block, skills that
+  differ from their pin or aren't in `skills.yaml`, and native MCP servers in only some clients.
+
+It reads configuration only. It can't tell whether a model follows the rules, and it doesn't compare models,
+permissions, plugins, account connectors or native memory, which stay client-specific.
+
 ## Verification
 
 `tests/run.sh agents` runs offline fixtures after container setup. `tests/run.sh live`

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# install.sh [--check | --uninstall] [--no-deps]: one agent setup for Claude Code, Codex and OpenCode, on Linux or WSL.
+# install.sh [--check | --audit | --uninstall] [--no-deps]: one agent setup for Claude Code, Codex and OpenCode, on Linux or WSL.
 #   (none)       shared rules in ~/.agents/AGENTS.md, the skills in skills.yaml, the MCP servers in mcp.yaml and the
 #                plugins in plugins.yaml, for all three. Safe to re-run: it changes only what's out of date.
 #   --check      report what's missing or out of date, change nothing (exit 1 if anything is)
+#   --audit      --check, then whether the three clients still get the same setup, whoever changed it (exit 1 on drift)
 #   --uninstall  put every file it changed back as it was (your later edits kept), and remove what it installed
 #   --no-deps    skip apt (a caller such as dotfiles installs git and python3-yaml)
 # Per machine, never in the repo: a skills.yaml, mcp.yaml or plugins.yaml in ~/.config/agents-dotfiles/ replaces
@@ -103,6 +104,13 @@ do_check() {
   return $bad
 }
 
+do_audit() {
+  local bad=0
+  do_check || bad=1
+  "${PY[@]}" "$REPO/agents/audit.py" || bad=1
+  return $bad
+}
+
 do_uninstall() {
   echo "agents-dotfiles: uninstalling"
   configure remove
@@ -123,9 +131,10 @@ NO_DEPS=0 MODE=do_install
 for a in "$@"; do
   case $a in
     --check) MODE=do_check ;;
+    --audit) MODE=do_audit ;;
     --uninstall) MODE=do_uninstall ;;
     --no-deps) NO_DEPS=1 ;;
-    -h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "install.sh: unknown option $a (--help)" >&2; exit 2 ;;
   esac
 done

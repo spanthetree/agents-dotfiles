@@ -46,6 +46,7 @@ PYTHON
 run_install() { ./install.sh --no-deps </dev/null; }
 purge() { ./install.sh --uninstall </dev/null; }
 check() { ./install.sh --check; }
+audit() { ./install.sh --audit; }
 
 step 'fresh, parity, re-run and drift'
 setup fresh
@@ -86,6 +87,21 @@ no 'missing skill detected' check
 no 'check did not repair' test -L ~/.claude/skills/caveman
 run_install
 ok 'rerun repaired missing link' check
+ok 'audit: the clients match' audit
+mkdir -p ~/.claude/rules && echo x > ~/.claude/rules/only.md
+no 'audit: a rule only Claude Code has' audit
+command rm ~/.claude/rules/only.md
+mkdir -p ~/.codex/skills/only && echo x > ~/.codex/skills/only/SKILL.md
+no 'audit: a skill only Codex has' audit
+command rm -r ~/.codex/skills/only
+cp mcp.yaml ~/mcp.yaml.good
+echo 'linux:' >| mcp.yaml
+no 'audit: registered servers the launcher refuses' /usr/bin/python3 -I agents/audit.py
+mv ~/mcp.yaml.good mcp.yaml
+sed -i.good '/^\[mcp_servers.rea\]/,$d' ~/.codex/config.toml
+no 'audit: a server one client lacks' /usr/bin/python3 -I agents/audit.py
+mv ~/.codex/config.toml.good ~/.codex/config.toml
+ok 'audit: clean again' audit
 mv ~/.claude.json /tmp/unused.json
 mv ~/.claude /tmp/unused
 ok 'standalone launcher without Claude home' agent-mcp rea
@@ -105,6 +121,15 @@ ok '  with wiki: prompt, stop and session-end too' python3 -c "
 import json; h = json.load(open('$HOME/.codex/hooks.json'))['hooks']
 assert all(any(x['command'].endswith('wiki hook ' + n) for g in h[e] for x in g['hooks'])
            for e, n in [('UserPromptSubmit', 'prompt'), ('Stop', 'stop'), ('SessionEnd', 'session-end')])"
+no 'audit: Codex hooks not trusted' audit
+cp ~/.codex/config.toml ~/config.toml.good
+for e in session_start user_prompt_submit stop session_end; do
+  printf '\n[hooks.state."%s/.codex/hooks.json:%s:0:0"]\ntrusted_hash = "x"\n' "$HOME" "$e" >> ~/.codex/config.toml
+done
+ok 'audit: trusted' audit
+echo 'enabled = false' >> ~/.codex/config.toml
+no 'audit: a Codex hook turned off' audit
+mv ~/config.toml.good ~/.codex/config.toml
 ok '  and the OpenCode plugin' test -L ~/.config/opencode/plugins/agent-wiki.js
 ok 'clean' check
 purge
