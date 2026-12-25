@@ -147,7 +147,7 @@ def skill_rules(name):
 
 
 # Inlined, not "load the skill": harnesses skip that, and Claude can't invoke i-have-adhd (disable-model-invocation).
-STYLE = [('caveman', 'Always on, from the first reply'), ('i-have-adhd', 'Always on, from the first reply'),
+STYLE = [('i-have-adhd', 'Always on, from the first reply'),
          ('ponytail', 'On from the moment a coding task begins (writing, fixing, reviewing, choosing dependencies)')]
 
 
