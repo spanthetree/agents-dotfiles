@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+- `install.sh` now follows `skills.yaml` and `mcp.yaml` both ways. A skill or MCP server taken out is removed from all
+  three clients, and a moved skill pin or changed server arguments reach a machine that already has them. Skills you
+  edited or added yourself are kept. **On the first run after updating**, unedited skills that left the catalog earlier
+  are removed too: `install.sh --check` lists them.
 - New skill, `repo-sweep`: lists uncommitted, unpushed and leftover work across every git repo and worktree on the
   machine, and changes nothing until you approve. The first skill kept in this repo (`skills/`).
 - House rules: how to overwrite and delete files under zsh's `noclobber` and the `-i` aliases for `cp`, `mv` and `rm`.

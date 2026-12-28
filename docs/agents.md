@@ -24,9 +24,15 @@ billing and model selection before using a migrated profile.
 - For one machine only, put your own `skills.yaml`, `mcp.yaml` or `plugins.yaml` in `~/.config/agents-dotfiles/`.
   It replaces the repo's file there, so it lists everything that machine gets. An empty file
   means no skills, or no MCP servers.
-- Rerun the installer and check the result. An MCP recipe runs once; an entry taken out of
-  `mcp.yaml` is uninstalled on the next run, if this installer installed it. The private registry
-  retains existing commands.
+- Rerun the installer and check the result. Skills and MCP servers follow the catalogs both ways, and a second run
+  changes nothing:
+  - A skill you add is installed, one whose pin moved is replaced, and one you take out is removed.
+    Copies you edited, and skills you added yourself, are kept.
+  - An MCP server you add is set up in all three clients, and one you take out is removed from them. Its package is
+    uninstalled if this installer installed it. Changed arguments reach the clients, unless you edited the entry in
+    `~/.agents/mcp.json`. A server you already had in Claude Code goes back there as it was.
+  - An MCP recipe runs once: a changed `script` does not run again while the server is installed.
+  - A plugin taken out of `plugins.yaml` stays enabled. Turn it off in Claude Code.
 
 ## What goes where
 

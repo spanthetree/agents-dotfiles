@@ -302,6 +302,145 @@ run_install
 no 'taken out: uninstalled' test -e ~/.local/share/agents-dotfiles/marker
 purge
 
+step 'skills follow skills.yaml: added, moved to a new pin and removed, but never an edited or own one'
+setup follow
+cp skills.yaml ~/skills.yaml.good
+skill() {  # skill <name> <revision digit> [text]: list it at that pin, with its fetched package
+  /usr/bin/python3 -I - "$@" <<'PYTHON'
+from pathlib import Path
+import sys, yaml
+name, rev, text = sys.argv[1], sys.argv[2] * 40, (sys.argv[3:] or [sys.argv[2]])[0]
+p = Path('skills.yaml')
+skills = [s for s in yaml.safe_load(p.read_text())['skills'] if s['name'] != name]
+p.write_text(yaml.safe_dump({'skills': [*skills, dict(name=name, github='a/b', revision=rev, path='x')]}))
+package = Path.home() / '.local/share/agents-dotfiles/skills' / rev / name
+package.mkdir(parents=True, exist_ok=True)
+(package / 'SKILL.md').write_text(text + '\n')
+PYTHON
+}
+snapshot() { (cd ~ && find . \( -type f -o -type l \) -printf '%p %l %T@\n' | grep -v 'agents-dotfiles/mcp.json\|skills/skills.yaml' | sort | sha256sum); }
+for n in plain edited unlisted; do skill $n 1; done
+skill ponytail 1 old-ponytail
+mkdir -p ~/.agents/skills/unlisted ~/.claude/skills/own ~/.agents/skills/linked
+echo mine >| ~/.agents/skills/unlisted/SKILL.md
+echo mine >| ~/.claude/skills/own/SKILL.md
+echo mine >| ~/.agents/skills/linked/SKILL.md
+ln -s SKILL.md ~/.agents/skills/linked/link.md
+run_install
+ok 'clean' check
+before=$(snapshot); run_install
+ok 'a second run changes nothing' test "$before" = "$(snapshot)"
+echo changed >| ~/.agents/skills/edited/SKILL.md
+mkdir ~/.agents/skills/plain/__pycache__ && touch ~/.agents/skills/plain/__pycache__/x.pyc
+for n in plain edited; do skill $n 2; done
+skill ponytail 2 new-ponytail
+no 'check: a pin moved' check
+run_install
+ok 'moved to the new pin' grep -qx 2 ~/.agents/skills/plain/SKILL.md
+ok 'edited copy kept' grep -qx changed ~/.agents/skills/edited/SKILL.md
+ok 'the rules inline the new version in the same run' grep -qx new-ponytail ~/.agents/AGENTS.md
+no '  not the old one' grep -qx old-ponytail ~/.agents/AGENTS.md
+ok 'clean after the move' check
+cp ~/skills.yaml.good skills.yaml
+no 'check: skills left skills.yaml' check
+run_install
+no 'removed' test -e ~/.agents/skills/plain
+no '  and its Claude Code link' test -L ~/.claude/skills/plain
+ok 'edited copy kept after removal' grep -qx changed ~/.agents/skills/edited/SKILL.md
+ok 'a local skill of the same name kept' grep -qx mine ~/.agents/skills/unlisted/SKILL.md
+ok 'a skill never listed kept' grep -qx mine ~/.agents/skills/own/SKILL.md
+ok 'clean after the removal' check
+before=$(snapshot); run_install
+ok 'a second run changes nothing' test "$before" = "$(snapshot)"
+mkdir ~/.agents/skills/plain && echo 2 >| ~/.agents/skills/plain/SKILL.md
+run_install
+ok 'the same skill added by hand later stays' test -f ~/.agents/skills/plain/SKILL.md
+command rm -rf ~/.agents/skills/plain ~/.claude/skills/plain
+skill plain 1
+run_install
+ok 'added back' grep -qx 1 ~/.agents/skills/plain/SKILL.md
+cp ~/skills.yaml.good skills.yaml
+purge
+no 'uninstall removes it' test -e ~/.agents/skills/plain
+ok 'uninstall keeps the edited one' test -f ~/.agents/skills/edited/SKILL.md
+ok '  and puts back the one it adopted' test -f ~/.claude/skills/own/SKILL.md
+no '    without leaving its copy' test -e ~/.agents/skills/own
+
+step 'MCP servers follow mcp.yaml in every client'
+setup servers
+cp mcp.yaml ~/mcp.yaml.good
+server() {  # server <argument>: list the servers extra (fallback on PATH) and own-server (the user already has it)
+  cat ~/mcp.yaml.good - >| mcp.yaml <<YAML
+  - name: extra
+    server: {name: extra-one, command: extra/run, fallback: echo, args: [$1]}
+    script: 'true'
+  - name: own
+    server: {name: own-server, command: own/run, fallback: echo, args: []}
+    script: 'true'
+YAML
+}
+echo '{"mcpServers": {"own-server": {"command": "/bin/cat", "args": ["-u"]}, "other": {"type": "http", "url": "http://x"}}}' >| ~/.claude.json
+server one
+run_install
+ok 'arguments' grep -qx one < <(agent-mcp extra-one)
+ok 'clean' check
+server two
+no 'check: arguments changed' check
+run_install
+ok 'new arguments' grep -qx two < <(agent-mcp extra-one)
+cat >>~/.codex/config.toml <<'TOML'
+
+[mcp_servers.extra-one.tools.read]
+approval_mode = "approve"
+
+# my note
+[mcp_servers.mine]
+command = "/bin/cat"
+TOML
+sed -i 's/"own-server_\*": "ask"/"own-server_*": "allow"/' ~/.config/opencode/opencode.jsonc
+cp ~/mcp.yaml.good mcp.yaml
+no 'check: servers left mcp.yaml' check
+run_install
+ok 'gone from every client; the user keeps their own' /usr/bin/python3 -I - <<'PY'
+import json, tomllib
+from pathlib import Path
+h = Path.home()
+load = lambda p: json.loads((h/p).read_text())
+listed = {'rea', 'craft-anything', 'example-test'}  # the last from the step above
+claude = load('.claude.json')['mcpServers']
+assert set(claude) == listed | {'own-server', 'other'}, claude
+assert claude['own-server'] == {'command': '/bin/cat', 'args': ['-u']}, claude
+assert set(load('.agents/mcp.json')['mcpServers']) == listed
+text = (h/'.codex/config.toml').read_text()
+codex = tomllib.loads(text)['mcp_servers']
+assert set(codex) == listed | {'mine'}, codex
+assert '# my note\n' in text
+oc = load('.config/opencode/opencode.jsonc')
+assert set(oc['mcp']) == listed, oc
+assert not any(k.startswith('extra') for k in oc['permission']), oc
+assert oc['permission']['own-server_*'] == 'allow', oc
+PY
+ok 'clean after the removal' check
+before=$(snapshot); run_install
+ok 'a second run changes nothing' test "$before" = "$(snapshot)"
+server three
+run_install
+ok 'added back with its new arguments' grep -qx three < <(agent-mcp extra-one)
+ok 'clean after adding back' check
+/usr/bin/python3 -I - <<'PY'
+import json
+from pathlib import Path
+p = Path.home() / '.claude.json'
+d = json.loads(p.read_text())
+d['mcpServers']['extra-one'] = {'command': '/bin/cat', 'args': []}
+p.write_text(json.dumps(d))
+PY
+cp ~/mcp.yaml.good mcp.yaml
+run_install
+ok 'an entry the user replaced stays when its name leaves mcp.yaml' grep -q '"extra-one"' ~/.claude.json
+purge
+no 'uninstall leaves no launcher entry' grep -rq agent-mcp ~/.claude.json ~/.codex/config.toml ~/.config/opencode
+
 step 'a machine set up by dotfiles before the split'
 setup moved
 mkdir -p ~/.config/dotfiles ~/.local/state/dotfiles ~/.local/share/dotfiles
