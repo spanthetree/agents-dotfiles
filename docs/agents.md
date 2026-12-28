@@ -1,6 +1,6 @@
 # Shared coding-agent setup
 
-Install it first: [install](install.md). The repo's catalogs give [12 pinned skills](../skills.yaml), no MCP
+Install it first: [install](install.md). The repo's catalogs give [13 pinned skills](../skills.yaml), no MCP
 servers ([mcp.yaml](../mcp.yaml)) and one Claude Code plugin ([plugins.yaml](../plugins.yaml)).
 
 Use the intended account in each CLI. An empty OpenCode config starts with its direct Anthropic
@@ -12,6 +12,8 @@ billing and model selection before using a migrated profile.
 - Edit [skills.yaml](../skills.yaml) to add a skill. Each entry has a unique name, a GitHub
   repository, a full commit hash and the path to a skill directory or Markdown file.
   Existing local skills take precedence over downloaded defaults.
+- To change a skill in this repo's `skills/`, commit it, then pin that commit in `skills.yaml` in a second commit.
+  Merge with a merge commit: a squash or rebase drops the pinned commit from `main`.
 - Edit [mcp.yaml](../mcp.yaml) to add a server. Each Linux package recipe includes its
   server name, command and arguments, and its `script`, `uninstall` and an optional `skip_if`, run in bash from
   `~/.local/share/agents-dotfiles/`. Commands are relative to that folder.

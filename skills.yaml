@@ -32,6 +32,10 @@ skills:
     github: DietrichGebert/ponytail
     revision: "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
     path: skills/ponytail
+  - name: repo-sweep
+    github: spanthetree/agents-dotfiles
+    revision: "d89981c2d89615c0d0a5401bd8f135ee736706a7"
+    path: skills/repo-sweep
   - name: reverse-engineer-anything
     github: morluto/rea
     revision: "2c836290c984977cf5dc480a640e042e818a2e8e"
