@@ -40,6 +40,10 @@ skills:
     github: martinholovsky/claude-skills-generator
     revision: "dcc4c2f81608ccc10d21e920e6552f09aae0b813"
     path: skills/sqlite
+  - name: start-coordinator
+    github: spanthetree/agents-dotfiles
+    revision: "0cbb89b7fed790bd8b461c87d387b01d37d9aaee"
+    path: skills/start-coordinator
   - name: supabase-postgres-best-practices
     github: supabase/agent-skills
     revision: "c9be0e931b7930f7d02126d04774d904c381e7d7"

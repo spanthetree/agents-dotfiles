@@ -22,6 +22,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - `find-skills` left the shared list: it installs skills unpinned and outside the catalogs.
 - New skill, `repo-sweep`: lists uncommitted, unpushed and leftover work across every git repo and worktree on the
   machine, and changes nothing until you approve. The first skill kept in this repo (`skills/`).
+- New skill, `start-coordinator`: names the session `coordinator-YYYYMMDD`, reads this machine's project wikis and open
+  sessions, and shows at most three things that need you and what looks safe to close. It changes nothing.
 - House rules: how to overwrite and delete files under zsh's `noclobber` and the `-i` aliases for `cp`, `mv` and `rm`.
 - House rules: caveman is no longer inlined; its skill stays installed for use on request. Exact quoting and full
   sentences for warnings, irreversible actions and questions stay as plain rules. i-have-adhd now covers only replies
