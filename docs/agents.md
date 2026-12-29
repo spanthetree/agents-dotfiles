@@ -1,6 +1,6 @@
 # Shared coding-agent setup
 
-Install it first: [install](install.md). The repo's catalogs give [12 pinned skills](../skills.yaml), no MCP
+Install it first: [install](install.md). The repo's catalogs give [13 pinned skills](../skills.yaml), no MCP
 servers ([mcp.yaml](../mcp.yaml)) and one Claude Code plugin ([plugins.yaml](../plugins.yaml)).
 
 Use the intended account in each CLI. An empty OpenCode config starts with its direct Anthropic
