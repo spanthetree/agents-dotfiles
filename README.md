@@ -20,20 +20,21 @@ skills, the same MCP servers and the plugins each client takes. It merges into t
 [dotfiles](https://github.com/spanthetree/dotfiles), which installs it, and installable on its own. With
 [project-wiki](https://github.com/spanthetree/project-wiki), Codex and OpenCode also get the wiki start and handoff.
 
-- **Rules:** [`agents/house.md`](agents/house.md) plus three style skills, inlined in `~/.agents/AGENTS.md`, which
+- **Rules:** [`rules/`](rules), one file per topic, plus two style skills, inlined in `~/.agents/AGENTS.md`, which
   every client's instruction file links to.
 - **Skills:** [`skills.yaml`](skills.yaml), each pinned to a full commit, fetched without running anything from
   the checkout, shared through `~/.agents/skills/`.
 - **MCP:** [`mcp.yaml`](mcp.yaml) (none by default), each server behind one launcher, `agent-mcp <name>`.
 - **Plugins:** [`plugins.yaml`](plugins.yaml), by client; Claude Code gets OpenAI's Codex plugin.
 
-These are the author's own rules and picks. Fork it, or replace a catalog per machine (`~/.config/agents-dotfiles/`).
+These are the author's own rules and picks. Fork it, or add to them, replace them and skip them by name in
+[layers](docs/install.md#layers): this repo, then a private repo of yours, then the machine.
 
 ## Docs
 
 | Doc | Covers |
 |---|---|
-| [Install](docs/install.md) | on its own or through dotfiles, checkout location, forks, per-machine catalogs, uninstall |
+| [Install](docs/install.md) | on its own or through dotfiles, checkout location, forks, layers, uninstall |
 | [Agents](docs/agents.md) | changing the catalogs, what goes where, migration and rollback, another harness |
 | [Layout](docs/layout.md) | what each file in the repo is and where it is linked |
 | [Development](docs/development.md) | versioning, checks and CI |

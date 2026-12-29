@@ -6,8 +6,8 @@
 #   --audit      --check, then whether the three clients still get the same setup, whoever changed it (exit 1 on drift)
 #   --uninstall  put every file it changed back as it was (your later edits kept), and remove what it installed
 #   --no-deps    skip apt (a caller such as dotfiles installs git and python3-yaml)
-# Per machine, never in the repo: a skills.yaml, mcp.yaml or plugins.yaml in ~/.config/agents-dotfiles/ replaces
-# the repo's (an empty file lists nothing).
+# Per machine, never in the repo: ~/.config/agents-dotfiles/ takes the same files (skills.yaml, mcp.yaml, plugins.yaml,
+# rules/, skills/), added to the repo's by name. Its `layer` file names a repo whose agents/ comes in between.
 set -euo pipefail
 REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 CONF=$HOME/.config/agents-dotfiles
@@ -17,7 +17,6 @@ PY=(/usr/bin/python3 -I)
 # repo file -> link under $HOME. wiki.js only where project-wiki's agent-wiki is installed; the Happier drop-in
 # only where Happier's daemon is.
 LINKS=(
-  agents/house.md        .agents/rules/house.md
   agents/agent-mcp       .local/bin/agent-mcp
   agents/wiki.js         .config/opencode/plugins/agent-wiki.js
   agents/happier.conf    .config/systemd/user/happier-daemon.default.service.d/90-agent-path.conf
@@ -33,7 +32,12 @@ skip() {
     *) false ;;
   esac
 }
-configure() { "${PY[@]}" "$REPO/agents/configure.py" "$1"; }
+configure() { "${PY[@]}" "$REPO/agents/configure.py" "$@"; }
+unlink_house() {  # until layers, the house rules were linked here as well as inlined in AGENTS.md
+  local old=$HOME/.agents/rules/house.md
+  [[ -L $old && $(readlink "$old") == */agents/house.md ]] || return 0
+  command rm -f "$old" && log "unlinked ~/.agents/rules/house.md: the rules are in ~/.agents/AGENTS.md"
+}
 
 link() {  # link <repo file> <dest under $HOME>: replaces a symlink; anything else is kept, and --uninstall puts it back
   local src=$REPO/$1 dest=$HOME/$2 backup=$STATE/backup/$2
@@ -62,11 +66,12 @@ deps() {
   fi
 }
 
-migrate() {  # from dotfiles before it split this out (dotfiles 9.0.0): catalogs, rollback history, fetched skills
-  local f old=$HOME/.config/dotfiles olds=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles
+migrate() {  # from dotfiles before it split this out (dotfiles 9.0.0): catalogs, rollback history, fetched skills;
+  # then from before layers
+  local before='' f old=$HOME/.config/dotfiles olds=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles
   for f in skills.yaml mcp.yaml plugins.yaml; do
     [[ -f $old/$f && ! -L $old/$f && ! -e $CONF/$f ]] || continue
-    mkdir -p "$CONF" && mv "$old/$f" "$CONF/$f" && log "moved ~/.config/dotfiles/$f to ~/.config/agents-dotfiles/"
+    mkdir -p "$CONF" && mv "$old/$f" "$CONF/$f" && before=before && log "moved ~/.config/dotfiles/$f to ~/.config/agents-dotfiles/"
   done
   for f in agents.json agent-originals; do
     [[ -e $olds/$f && ! -e $STATE/$f ]] || continue
@@ -75,13 +80,15 @@ migrate() {  # from dotfiles before it split this out (dotfiles 9.0.0): catalogs
   if [[ -d $HOME/.local/share/dotfiles/agent-skills && ! -e $SHARE/skills ]]; then
     mkdir -p "$SHARE" && mv "$HOME/.local/share/dotfiles/agent-skills" "$SHARE/skills"
   fi
+  unlink_house
+  configure migrate $before
 }
 
 do_install() {
   echo "agents-dotfiles: installing from $REPO"
   ((NO_DEPS)) || deps
   migrate
-  log "skills: fetching what skills.yaml pins (new revisions only)"
+  log "skills: fetching what is pinned (new revisions only)"
   "${PY[@]}" "$REPO/agents/fetch.py"
   "${PY[@]}" "$REPO/agents/mcp.py" install
   configure plan >/dev/null  # reject incompatible config before linking or replacing files
@@ -93,6 +100,10 @@ do_install() {
 
 do_check() {
   local bad=0 i dest
+  if ! configure migration; then
+    warn "set up before layers: run install.sh once to move this machine over, then check again"; return 1
+  fi
+  "${PY[@]}" "$REPO/agents/catalog.py"
   for ((i = 0; i < ${#LINKS[@]}; i += 2)); do
     dest=$HOME/${LINKS[i+1]}
     skip "${LINKS[i+1]}" && continue
@@ -114,6 +125,9 @@ do_audit() {
 do_uninstall() {
   echo "agents-dotfiles: uninstalling"
   configure remove
+  unlink_house
+  local house=.agents/rules/house.md
+  [[ ! -e $STATE/backup/$house || -e $HOME/$house ]] || mv "$STATE/backup/$house" "$HOME/$house"
   "${PY[@]}" "$REPO/agents/mcp.py" remove
   local i dest
   for ((i = 0; i < ${#LINKS[@]}; i += 2)); do  # only links into this repo: anything else there isn't ours

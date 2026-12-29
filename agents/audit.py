@@ -47,10 +47,9 @@ def skills():
             name = p.parent.name
             if name not in shared and not name.startswith('.') and name != 'synced':
                 report('drift', f'skills: only {p.parent} has {name}; move it to ~/.agents/skills')
-    pins = {s['name']: s['revision'] for s in CATALOG['skills']}
+    pins = {s['name']: s['package'] for s in CATALOG['skills']}
     changed = [n for n in sorted(shared & pins.keys())
-               if (p := C['CACHE'] / 'skills' / pins[n] / n).is_dir()
-               and C['fingerprint'](p) != C['fingerprint'](root / n)]
+               if pins[n].is_dir() and C['fingerprint'](pins[n]) != C['fingerprint'](root / n)]
     if changed:
         report('note', f'skills: not the version skills.yaml pins: {", ".join(changed)}')
     if extra := sorted(shared - pins.keys()):
