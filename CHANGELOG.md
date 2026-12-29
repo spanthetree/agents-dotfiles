@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   longer lists moves to `~/.config/agents-dotfiles/skills/`. `install.sh --check` lists it first.
 - `agents/house.md` is split into `rules/`, one file per topic, and is no longer linked in `~/.agents/rules/`.
 - House rules: a correction that comes up twice becomes a lint rule, type or test before it becomes prose.
+- Rules: before designing something new, look for an existing project to adopt, extend or borrow from, and wait for the
+  user's choice.
 - Rules: a pull request to a public repo carries no work details, and its description serves as the handoff.
 - `--uninstall` no longer leaves a dead link in a client's skills folder for a skill it removes.
 - `install.sh` now follows `skills.yaml` and `mcp.yaml` both ways. A skill or MCP server taken out is removed from all
