@@ -1,6 +1,6 @@
 # Shared coding-agent setup
 
-Install it first: [install](install.md). The repo's catalogs give [13 pinned skills](../skills.yaml), no MCP
+Install it first: [install](install.md). The repo's catalogs give [12 pinned skills](../skills.yaml), no MCP
 servers ([mcp.yaml](../mcp.yaml)) and one Claude Code plugin ([plugins.yaml](../plugins.yaml)).
 
 Use the intended account in each CLI. An empty OpenCode config starts with its direct Anthropic
@@ -21,9 +21,8 @@ billing and model selection before using a migrated profile.
   under the same local directory. Keep credentials and private paths out of both catalogs.
 - Edit [plugins.yaml](../plugins.yaml) to add a plugin, under its client (`claude:` for now). A Claude
   Code entry is `<plugin>@<marketplace>` and the marketplace's GitHub repository.
-- For one machine only, put your own `skills.yaml`, `mcp.yaml` or `plugins.yaml` in `~/.config/agents-dotfiles/`.
-  It replaces the repo's file there, so it lists everything that machine gets. An empty file
-  means no skills, or no MCP servers.
+- Edit a file in [rules/](../rules) to change a rule, or add one. Each file is one topic.
+- For one machine, or a private set shared by several, use a [layer](install.md#layers).
 - Rerun the installer and check the result. Skills and MCP servers follow the catalogs both ways, and a second run
   changes nothing:
   - A skill you add is installed, one whose pin moved is replaced, and one you take out is removed.
@@ -38,12 +37,12 @@ billing and model selection before using a migrated profile.
 
 | Location | Purpose |
 | --- | --- |
-| `~/.agents/AGENTS.md` | Shared [house rules](../agents/house.md), with the i-have-adhd and ponytail rules inlined from their skills. Fresh client instruction files link here. Existing local text stays with a managed block appended. |
-| `~/.agents/rules/` | The shared policy (`house.md`) places new Git worktrees under `/tmp` to keep temporary checkouts out of project discovery. This folder also contains project-wiki guidance where installed. |
+| `~/.agents/AGENTS.md` | The shared [rules](../rules), the i-have-adhd and ponytail rules inlined from their skills, then the later layers' rules. A later rule wins over an earlier one, and text outside the managed block wins over the block. Fresh client instruction files link here. Existing local text stays with a managed block appended. |
+| `~/.agents/rules/` | project-wiki's guidance, where installed. This repo's own rules are in `AGENTS.md`. |
 | `~/.agents/skills/` | Local skills take priority. The installer fetches public defaults at pinned Git revisions. Claude gets links. Codex and OpenCode discover the shared directory. |
 | `~/.agents/mcp.json` | Machine-local stdio definitions for the servers in `mcp.yaml`. Clients call `~/.local/bin/agent-mcp NAME`. Only use commands and arguments without secrets here. |
 | `~/.agents/memory/` | Optional read-only notes for this account. Only create `MEMORY.md` here for notes intended for every agent in this home. |
-| `~/.config/agents-dotfiles/skills.yaml`, `mcp.yaml`, `plugins.yaml` | Optional per-machine catalogs that replace the repo's. Empty means none. |
+| `~/.config/agents-dotfiles/` | This machine's [layer](install.md#layers): `skills.yaml`, `mcp.yaml`, `plugins.yaml`, `rules/`, `skills/`, and `layer`, which names the private repo in between. |
 | `~/.config/project-wiki/wikis` | [project-wiki](https://github.com/spanthetree/project-wiki)'s wiki routing. Use the project wiki for durable handoffs. |
 | `~/.claude/settings.json` | Declares and enables the Claude Code plugins in [plugins.yaml](../plugins.yaml), by default OpenAI's [Codex plugin](https://github.com/openai/codex-plugin-cc): Claude Code hands reviews and tasks to the local Codex CLI with its ChatGPT login, against Codex's plan limits. Claude Code installs them on its next start. A plugin set to `false` there stays off. |
 | `~/.config/systemd/user/happier-daemon.default.service.d/` | PATH for the optional default service, linked where `happier` is installed. Install and pair Happier separately. Named instances need their own settings. |

@@ -40,5 +40,5 @@ def fetch(skill):
 
 
 with ThreadPoolExecutor(4) as pool:
-    list(pool.map(fetch, catalog['skills']))
-shutil.copyfile(catalog['skills_file'], root / 'skills.yaml')
+    list(pool.map(fetch, [s for s in catalog['skills'] if 'github' in s]))
+(root / 'fetched').touch()  # from here on, a missing package is an error (configure.py)

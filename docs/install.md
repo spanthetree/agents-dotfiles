@@ -40,15 +40,43 @@ project-wiki: `install.cmd` clones this repo and runs `install.sh`, and `install
   that entry (or in a per-machine `~/.config/dotfiles/packages.yaml`), or remove the entry to go without it.
 
 Machines that had dotfiles before it split this out (dotfiles 8.x) move over on their next `install.cmd`:
-`install.sh` moves the per-machine catalogs from `~/.config/dotfiles/`, the rollback history from
+`install.sh` moves the machine's own catalogs from `~/.config/dotfiles/`, the rollback history from
 `~/.local/state/dotfiles/` and the fetched skills from `~/.local/share/dotfiles/agent-skills`, so `--uninstall`
 still restores what dotfiles changed.
 
-## Per-machine catalogs
+## Layers
 
-A `skills.yaml`, `mcp.yaml` or `plugins.yaml` in `~/.config/agents-dotfiles/` replaces the repo's file on that
-machine, so it lists everything that machine gets. An empty file means none. A catalog that isn't valid YAML stops the
-installer with one line naming the file, line and column.
+What a machine gets is merged by name from up to three places, and the later one wins:
+
+1. **shared:** this repo.
+2. **wiki:** `agents/` in a private repo of yours, such as your project wiki. Put the path of its checkout in
+   `~/.config/agents-dotfiles/layer`, on one line. Without that file there is no such layer.
+3. **machine:** `~/.config/agents-dotfiles/`.
+
+Each takes the same files, all optional:
+
+| File | Holds |
+|---|---|
+| `skills.yaml`, `mcp.yaml`, `plugins.yaml` | the same format as the repo's. An entry with an earlier name replaces it whole. `skip: [name, ...]` goes without one |
+| `skills/<name>/` | a skill kept right there, with no entry or pin needed |
+| `rules/<name>.md` | a rule. The same name replaces an earlier one, an empty file drops it. Where two rules conflict, the agents are told to follow the later one |
+
+For example, everything shared except one skill, plus a server of its own:
+
+```yaml
+# ~/.config/agents-dotfiles/skills.yaml
+skip: [fastapi]
+```
+
+`install.sh --check` prints what the later layers changed, such as `skills.yaml fastapi: skipped by machine (was shared)`.
+If the repo `layer` names isn't there, or a file isn't valid YAML, the installer stops, says which, and changes nothing.
+
+### Machines set up before layers
+
+A file in `~/.config/agents-dotfiles/` used to replace the repo's instead of adding to it. The first `install.sh` run
+moves such a machine over, once, so it keeps what it has: shared entries its files left out go into their `skip`
+list, and an installed skill the repo no longer lists moves to `~/.config/agents-dotfiles/skills/`. Delete either
+to follow the shared list again. `install.sh --check` says beforehand what would move.
 
 ## Uninstall
 

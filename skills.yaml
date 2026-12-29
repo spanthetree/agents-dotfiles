@@ -12,10 +12,6 @@ skills:
     github: fastapi/fastapi
     revision: "fa942656050bc6f5db4b0191f8edb54cabc8a7af"
     path: fastapi/.agents/skills/fastapi
-  - name: find-skills
-    github: vercel-labs/skills
-    revision: "aa68c188ed117887708f51c7cc051a837e2f955f"
-    path: skills/find-skills
   - name: grilling
     github: mattpocock/skills
     revision: "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"

@@ -47,6 +47,7 @@ run_install() { ./install.sh --no-deps </dev/null; }
 purge() { ./install.sh --uninstall </dev/null; }
 check() { ./install.sh --check; }
 audit() { ./install.sh --audit; }
+snapshot() { (cd ~ && find . \( -type f -o -type l \) -printf '%p %l %T@\n' | grep -v 'agents-dotfiles/mcp.json\|skills/fetched' | sort | sha256sum); }
 
 step 'fresh, parity, re-run and drift'
 setup fresh
@@ -220,7 +221,7 @@ echo '# my original policy' > ~/.codex/AGENTS.md
 echo '{"model":"local/first"}' > ~/.config/opencode/opencode.json
 run_install
 no 'no shadow JSONC' test -e ~/.config/opencode/opencode.jsonc
-echo 'upgraded policy' >> agents/house.md
+echo 'upgraded policy' >> rules/shell.md
 run_install
 echo '# later note' >> ~/.codex/AGENTS.md
 sed -i 's|local/first|local/second|' ~/.config/opencode/opencode.json
@@ -260,25 +261,107 @@ ok 'clean with extra entries' check
 purge
 no 'additional skill removed' test -e ~/.agents/skills/example-skill
 
-step 'per-machine catalogs in ~/.config/agents-dotfiles replace the repo files; an empty one lists nothing'
-setup local
-mkdir -p ~/.config/agents-dotfiles
-/usr/bin/python3 -I -c 'import yaml; from pathlib import Path
-skills = [s for s in yaml.safe_load(open("skills.yaml"))["skills"] if s["name"] == "caveman"]
-Path.home().joinpath(".config/agents-dotfiles/skills.yaml").write_text(yaml.safe_dump({"skills": skills}))'
-: >| ~/.config/agents-dotfiles/mcp.yaml
+step 'layers: the repo, then agents/ in the repo `layer` names, then this machine; later wins by name'
+setup layers
+conf=~/.config/agents-dotfiles wiki=~/my-wiki/agents
+mkdir -p $conf/{rules,skills} $wiki/{rules,skills/team} ~/bin
+printf '%s/my-wiki\n' '~' > $conf/layer
+sum() { sha256sum ~/.agents/AGENTS.md ~/.claude.json ~/.codex/config.toml; }
+cat > $wiki/skills.yaml <<'YAML'
+skip: [fastapi, grilling]
+YAML
+echo team-one > $wiki/skills/team/SKILL.md
+cat > $wiki/mcp.yaml <<'YAML'
+skip: [craft-anything]
+linux:
+  - name: rea
+    server: {name: rea, command: none/run, fallback: echo, args: [from-wiki]}
+    script: 'true'
+  - name: team-server
+    server: {name: team-server, command: none/run, fallback: echo, args: [team]}
+    script: 'true'
+YAML
+printf 'skip: ["codex@openai-codex"]\n' > $wiki/plugins.yaml
+echo 'wiki handoffs rule' > $wiki/rules/handoffs.md
+echo 'wiki own rule' > $wiki/rules/team.md
+: > $wiki/rules/explicit-tools.md
+mkdir -p $conf/skills/grilling && echo mine > $conf/skills/grilling/SKILL.md
+echo 'machine own rule' > $conf/rules/team.md
 run_install
-ok 'listed skill' test -f ~/.agents/skills/caveman/SKILL.md
-no 'unlisted skill' test -e ~/.agents/skills/grilling
-no 'no MCP servers' grep -Fq '[mcp_servers.rea]' ~/.codex/config.toml
-ok 'clean with local catalogs' check
-cp ~/.config/agents-dotfiles/skills.yaml ~/skills.yaml.good
-printf 'skills:\n    github: a/b\n  - name: x\n' >| ~/.config/agents-dotfiles/skills.yaml
+ok 'clean' check
+ok 'a later layer adds a skill folder' grep -qx team-one ~/.agents/skills/team/SKILL.md
+no 'and skips a shared skill' test -e ~/.agents/skills/fastapi
+ok 'which this machine can add back' grep -qx mine ~/.agents/skills/grilling/SKILL.md
+ok 'replaces a server' grep -qx from-wiki < <(agent-mcp rea)
+ok 'adds one' grep -qx team < <(agent-mcp team-server)
+no 'skips one' grep -q craft-anything ~/.claude.json
+no 'skips a plugin' grep -q codex@openai-codex ~/.claude/settings.json
+rules=~/.agents/AGENTS.md
+ok 'rules: replaced' grep -qx 'wiki handoffs rule' $rules
+no '  without the shared one' grep -q 'agent-wiki start' $rules
+no '  an empty file drops one' grep -q 'Only when asked' $rules
+ok '  this machine wins' grep -qx 'machine own rule' $rules
+no '  over the wiki' grep -qx 'wiki own rule' $rules
+ok '  later layers come after the inlined skills' test "$(grep -n ': ponytail' $rules | cut -d: -f1)" -lt "$(grep -n 'wiki handoffs' $rules | cut -d: -f1)"
+ok 'check says which layer won' grep -qx 'mcp.yaml rea: replaced by wiki (was shared)' < <(check)
+no 'the layers keep their own folders' test -L $wiki/skills/team -o -L $conf/skills/grilling
+echo team-two > $wiki/skills/team/SKILL.md
+no 'check: a skill folder changed' check
+run_install
+ok 'the change arrives' grep -qx team-two ~/.agents/skills/team/SKILL.md
+before=$(sum); mv ~/my-wiki ~/away
+no 'a missing layer stops the installer' run_install
+ok '  and removes nothing' test "$before$(cat ~/.agents/skills/team/SKILL.md)" = "$(sum)team-two"
+mv ~/away ~/my-wiki
+command rm $conf/layer
+run_install
+no 'without the layer: its skill goes' test -e ~/.agents/skills/team
+ok '  and the shared one is back' test -e ~/.agents/skills/fastapi
+printf 'skills:\n    github: a/b\n  - name: x\n' >| $conf/skills.yaml
 status=0; broken=$(/usr/bin/python3 -I agents/catalog.py 2>&1) || status=$?
 ok 'broken catalog fails' test "$status" = 1
 ok 'broken catalog names its file and line' grep -qx '[~]/.config/agents-dotfiles/skills.yaml: line 3, column 3: expected <block end>.*' <<<"$broken"
-mv ~/skills.yaml.good ~/.config/agents-dotfiles/skills.yaml
+command rm $conf/skills.yaml
 purge
+
+step 'a machine set up before layers keeps what it has, once'
+setup before
+run_install
+state=~/.local/state/agents-dotfiles conf=~/.config/agents-dotfiles
+command rm $state/layers
+mkdir -p $conf ~/.agents/rules
+ln -s /old/agents/house.md ~/.agents/rules/house.md
+printf '# my list\nskills:\n  - name: caveman\n    github: a/b\n    revision: "%s"\n    path: x' "$(printf '3%.0s' {1..40})" > $conf/skills.yaml
+: > $conf/mcp.yaml
+for n in left edited; do
+  mkdir -p ~/.agents/skills/$n ~/.local/share/agents-dotfiles/skills/old/$n
+  echo $n | tee ~/.agents/skills/$n/SKILL.md > ~/.local/share/agents-dotfiles/skills/old/$n/SKILL.md
+done
+echo changed >> ~/.agents/skills/edited/SKILL.md
+mkdir -p ~/.local/share/agents-dotfiles/skills/"$(printf '3%.0s' {1..40})"/caveman
+echo caveman > ~/.local/share/agents-dotfiles/skills/"$(printf '3%.0s' {1..40})"/caveman/SKILL.md
+before=$(cd ~ && find . -type f -not -path './.local/bin/*' -exec sha256sum {} + | sort)
+no 'check: still to move' check
+ok '  changed nothing' test "$before" = "$(cd ~ && find . -type f -not -path './.local/bin/*' -exec sha256sum {} + | sort)"
+run_install
+ok 'moved' check
+ok 'its own list still leaves the rest out' grep -qx '  - ponytail' $conf/skills.yaml
+ok '  with its comment' grep -qx '# my list' $conf/skills.yaml
+no 'an empty mcp.yaml still means none' grep -q agent-mcp ~/.claude.json
+ok 'a skill the repo stopped listing stays' grep -qx left ~/.agents/skills/left/SKILL.md
+ok '  now listed by this machine' test -f $conf/skills/left/SKILL.md
+ok 'so does an edited one' grep -qx changed ~/.agents/skills/edited/SKILL.md
+no 'the old rules link is gone' test -L ~/.agents/rules/house.md
+before=$(snapshot); run_install
+ok 'a second run changes nothing' test "$before" = "$(snapshot)"
+command rm -r $conf/skills/left
+run_install
+no 'deleting its folder removes it' test -e ~/.agents/skills/left
+mkdir -p $conf/skills/left && echo left > $conf/skills/left/SKILL.md
+ln -s ../../.agents/skills/left ~/.claude/skills/left  # the user's, so not recorded
+run_install
+purge
+no 'uninstall leaves no dead link' test -L ~/.claude/skills/left
 
 step 'mcp.yaml recipes: run once, recorded, uninstalled when taken out'
 setup recipes
@@ -318,7 +401,6 @@ package.mkdir(parents=True, exist_ok=True)
 (package / 'SKILL.md').write_text(text + '\n')
 PYTHON
 }
-snapshot() { (cd ~ && find . \( -type f -o -type l \) -printf '%p %l %T@\n' | grep -v 'agents-dotfiles/mcp.json\|skills/skills.yaml' | sort | sha256sum); }
 for n in plain edited unlisted; do skill $n 1; done
 skill ponytail 1 old-ponytail
 mkdir -p ~/.agents/skills/unlisted ~/.claude/skills/own ~/.agents/skills/linked
@@ -450,6 +532,7 @@ skills = [s for s in yaml.safe_load(open("skills.yaml"))["skills"] if s["name"] 
 Path.home().joinpath(".config/dotfiles/skills.yaml").write_text(yaml.safe_dump({"skills": skills}))'
 run_install
 ok 'catalog moved' test -f ~/.config/agents-dotfiles/skills.yaml
+no '  and still leaves the rest out' test -e ~/.agents/skills/grilling
 ok 'fetched skills moved' test -d ~/.local/share/agents-dotfiles/skills
 mv ~/.local/state/agents-dotfiles/agents.json ~/.local/state/dotfiles/agents.json  # history where dotfiles kept it
 command rm -rf ~/.local/state/agents-dotfiles

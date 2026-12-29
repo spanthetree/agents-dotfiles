@@ -4,10 +4,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+- **Layers.** Skills, MCP servers, plugins and rules now merge by name from this repo, then `agents/` in a private repo
+  named in `~/.config/agents-dotfiles/layer`, then `~/.config/agents-dotfiles/`. Later wins, `skip:` goes without one,
+  and `install.sh --check` prints what each layer changed. See [layers](docs/install.md#layers).
+- **Files in `~/.config/agents-dotfiles/` add to the repo's instead of replacing them.** The first run moves a machine
+  over once and it keeps what it has: what its files left out goes into `skip:`, and an installed skill the repo no
+  longer lists moves to `~/.config/agents-dotfiles/skills/`. `install.sh --check` lists it first.
+- `agents/house.md` is split into `rules/`, one file per topic, and is no longer linked in `~/.agents/rules/`.
+- House rules: a correction that comes up twice becomes a lint rule, type or test before it becomes prose.
+- Rules: a pull request to a public repo carries no work details, and its description serves as the handoff.
+- `--uninstall` no longer leaves a dead link in a client's skills folder for a skill it removes.
 - `install.sh` now follows `skills.yaml` and `mcp.yaml` both ways. A skill or MCP server taken out is removed from all
   three clients, and a moved skill pin or changed server arguments reach a machine that already has them. Skills you
-  edited or added yourself are kept. **On the first run after updating**, unedited skills that left the catalog earlier
-  are removed too: `install.sh --check` lists them.
+  edited or added yourself are kept.
+- `find-skills` left the shared list: it installs skills unpinned and outside the catalogs.
 - New skill, `repo-sweep`: lists uncommitted, unpushed and leftover work across every git repo and worktree on the
   machine, and changes nothing until you approve. The first skill kept in this repo (`skills/`).
 - House rules: how to overwrite and delete files under zsh's `noclobber` and the `-i` aliases for `cp`, `mv` and `rm`.
