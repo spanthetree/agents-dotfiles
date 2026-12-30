@@ -25,6 +25,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - New skill, `start-coordinator`: names the session `coordinator-YYYYMMDD`, reads this machine's project wikis and open
   sessions in Claude Code, Codex and OpenCode, and shows at most three things that need you and what looks safe to close.
   It changes nothing.
+- New skill, `herdr-teleport`: moves a Claude Code Remote Control session into a Herdr tab on the same machine. It archives the
+  session, then reopens the same conversation with its title and Remote Control on, and keeps the session's worktree.
 - House rules: how to overwrite and delete files under zsh's `noclobber` and the `-i` aliases for `cp`, `mv` and `rm`.
 - House rules: caveman is no longer inlined; its skill stays installed for use on request. Exact quoting and full
   sentences for warnings, irreversible actions and questions stay as plain rules. i-have-adhd now covers only replies

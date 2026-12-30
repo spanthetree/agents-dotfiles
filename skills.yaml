@@ -16,6 +16,10 @@ skills:
     github: mattpocock/skills
     revision: "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
     path: skills/productivity/grilling
+  - name: herdr-teleport
+    github: spanthetree/agents-dotfiles
+    revision: "d8bbc9d2c4834fa2533299eb3525e6b297f5bc27"
+    path: skills/herdr-teleport
   - name: i-have-adhd
     github: ayghri/i-have-adhd
     revision: "658a9d0ff51e087300d864d8fa3569426337f997"
