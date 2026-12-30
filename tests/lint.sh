@@ -13,6 +13,7 @@ if command -v shellcheck >/dev/null; then check "shellcheck (warnings)" shellche
 else echo "skip  shellcheck (not installed)"; fi
 check "python syntax" /usr/bin/python3 -I -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' "${py[@]}" agents/agent-mcp
 check "repo-sweep self-check" /usr/bin/python3 -I skills/repo-sweep/scripts/sweep.py --test
+check "start-coordinator self-check" /usr/bin/python3 -I skills/start-coordinator/scripts/sessions.py --test
 check "install.sh --help" bash -c './install.sh --help | grep -q -- --uninstall'
 # the repo's catalogs, not this machine's ~/.config/agents-dotfiles copies
 check "catalogs load" env HOME=/nonexistent /usr/bin/python3 -I agents/catalog.py
