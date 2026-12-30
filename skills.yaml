@@ -42,7 +42,7 @@ skills:
     path: skills/sqlite
   - name: start-coordinator
     github: spanthetree/agents-dotfiles
-    revision: "0cbb89b7fed790bd8b461c87d387b01d37d9aaee"
+    revision: "5fd885acc0f199c073ffd1052828909339a8ab28"
     path: skills/start-coordinator
   - name: supabase-postgres-best-practices
     github: supabase/agent-skills
