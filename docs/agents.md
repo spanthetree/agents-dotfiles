@@ -52,6 +52,18 @@ Never copy a home, agent journal or sign-in from another machine. This installer
 memory, auth files, synced Claude skills and unrelated MCP entries in place. Other agent plugins,
 approval UIs and automatic memory remain client-specific.
 
+## Closing a session
+
+`/close-session` writes a wiki handoff if work changed since the last one, leaves a closing message and archives the
+session. Open questions go in the handoff. Only work that archiving would lose keeps the session open.
+
+A Claude Code session left for over an hour loses its prompt cache, so its next message pays to write the whole
+conversation again. A new session that starts from the wiki costs less. Run the skill within the hour: later, closing
+pays for the same rewrite.
+
+Archiving needs the session tools that Remote Control provides, and may wait for your approval. Without them you close
+the session by hand.
+
 ## Migration and rollback
 
 The installer checks for conflicts before replacing config links. It migrates local skill folders

@@ -37,6 +37,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   has already loaded.
 - Codex: with project-wiki's `wiki` installed, `~/.codex/hooks.json` also gets `wiki hook prompt`, `stop` and
   `session-end`, so Codex sessions get prompt routing, idle handoffs and the session-end backstop like Claude Code.
+- New skill, `close-session`: writes the wiki handoff if work changed since the last one, leaves a closing message and
+  archives the session. See [closing a session](docs/agents.md#closing-a-session).
 - House rules: agents create new Git worktrees in a unique directory under `/tmp`, out of project discovery.
 
 ## [1.0.0] - 2026-12-19
