@@ -398,6 +398,7 @@ def adapters(servers):
     merge(path if path.exists() or not (OC / 'opencode.json').exists() else OC / 'opencode.json', opencode)
 
     def claude(d):
+        d.setdefault('remoteControlAtStartup', True)  # setdefault: a local `false` stays
         # plugins.yaml: declare each plugin's marketplace and enable it; setdefault keeps a local `false`
         for plugin in CATALOG['claude_plugins']:
             d.setdefault('extraKnownMarketplaces', {}).setdefault(

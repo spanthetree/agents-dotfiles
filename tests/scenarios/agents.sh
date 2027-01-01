@@ -74,6 +74,7 @@ assert codex['approval_policy'] == 'on-request'
 assert 'anthropic' in oc['disabled_providers']
 settings = json.loads((h/'.claude/settings.json').read_text())
 assert settings['enabledPlugins']['codex@openai-codex'] is True
+assert settings['remoteControlAtStartup'] is True
 assert settings['extraKnownMarketplaces']['openai-codex']['source']['repo'] == 'openai/codex-plugin-cc'
 for name in ['rea','craft-anything']:
     assert codex['mcp_servers'][name]['default_tools_approval_mode'] == 'prompt'
