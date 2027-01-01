@@ -40,6 +40,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - New skill, `close-session`: writes the wiki handoff if work changed since the last one, leaves a closing message and
   archives the session. See [closing a session](docs/agents.md#closing-a-session).
 - House rules: agents create new Git worktrees in a unique directory under `/tmp`, out of project discovery.
+- Skills download in one request each instead of one per file, and a failed download is tried again. With a slow DNS
+  server the install ran into its 180-second limit.
 
 ## [1.0.0] - 2026-12-19
 
