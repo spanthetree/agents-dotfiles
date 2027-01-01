@@ -6,6 +6,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import time
 
 root = Path.home() / '.local/share/agents-dotfiles/skills'
 catalog = runpy.run_path(str(Path(__file__).with_name('catalog.py')))
@@ -24,10 +25,21 @@ def fetch(skill):
             subprocess.run(['git', '-C', tmp, '-c', 'core.hooksPath=/dev/null', *args],
                            check=True, timeout=180, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
 
+        def online(*args):  # a dropped connection or a slow DNS server gets two more tries
+            for pause in (2, 5, None):
+                try:
+                    return git(*args)
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                    if pause is None:
+                        raise
+                    time.sleep(pause)
+
         git('init', '-q')
         git('remote', 'add', 'origin', 'https://github.com/' + repo + '.git')
-        git('fetch', '-q', '--depth=1', '--filter=blob:none', 'origin', rev)
-        git('checkout', '-q', rev, '--', path)
+        online('fetch', '-q', '--depth=1', '--filter=blob:none', 'origin', rev)
+        # sparse, then the whole revision: its files come in one request. `checkout <rev> -- <path>` makes one per file
+        git('sparse-checkout', 'set', '--no-cone', '/' + path)
+        online('checkout', '-q', rev)
         src = Path(tmp) / path
         if src.is_file():
             folder = Path(tmp) / 'skill'

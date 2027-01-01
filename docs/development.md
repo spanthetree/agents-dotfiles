@@ -6,9 +6,10 @@
   run it before every commit.
 - `tests/run.sh [-i image] [-v] [scenario]`: each scenario in fresh `ubuntu:24.04` and `ubuntu:26.04` containers (needs
   docker). `agents` runs offline fixtures: fresh installs, existing settings and credentials, conflicts, rollback,
-  catalog changes, recipes and the move from dotfiles' layout. `live` (not in the default run) downloads the real
-  skills and MCP packages, starts each server without calling tools, and uninstalls. Neither needs an account.
-- CI (`.github/workflows/checks.yml`) runs lint, both scenarios on both images, and gitleaks over the whole history.
+  catalog changes, recipes and the move from dotfiles' layout. `fetch` downloads
+  skills from a local stand-in for GitHub: one request each, and retries. `live` (not in the default run) downloads the real
+  skills and MCP packages, starts each server without calling tools, and uninstalls. None needs an account.
+- CI (`.github/workflows/checks.yml`) runs lint, every scenario on both images, and gitleaks over the whole history.
 
 ## Releasing
 
