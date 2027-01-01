@@ -1,4 +1,5 @@
-# Checks on every push and pull request. The same as running locally:
+# Checks on every pull request and on main (once per push: a branch without a pull request isn't checked; run it by hand
+# from the Actions tab). The same as running locally:
 #   tests/lint.sh   syntax, shellcheck, the catalogs
 #   tests/run.sh    the scenarios in fresh Ubuntu containers (tests/scenarios)
 #   tests/run.sh live    real skill downloads and MCP startup, without accounts
@@ -6,6 +7,7 @@
 name: checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -33,7 +35,6 @@ jobs:
           gitleaks git --redact --no-banner .
 
   linux:
-    needs: lint
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -44,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
       - name: scenarios in ${{ matrix.image }}
-        run: tests/run.sh -i "${{ matrix.image }}"
+        run: tests/run.sh -j 4 -i "${{ matrix.image }}"   # 4: the runner's processors
       - name: live skill and MCP install in ${{ matrix.image }}
         if: ${{ !cancelled() }}
         timeout-minutes: 20
