@@ -4,6 +4,10 @@ skills:
     github: JuliusBrussee/caveman
     revision: "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97"
     path: skills/caveman
+  - name: close-session
+    github: spanthetree/agents-dotfiles
+    revision: "8f1129765e99836cace21a5913841a1f908feba0"
+    path: skills/close-session
   - name: docker-compose-patterns
     github: docker/skills
     revision: "8dda0341f9789928a2bc94d76b5fa822500ad830"
