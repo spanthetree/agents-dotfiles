@@ -54,7 +54,8 @@ approval UIs and automatic memory remain client-specific.
 
 ## Closing a session
 
-`/close-session` writes a wiki handoff if work changed since the last one, leaves a closing message and archives the
+In Codex CLI, type `$close-session` or select it from `/skills`. In Claude Code, use `/close-session`.
+The skill writes a wiki handoff if work changed since the last one, leaves a closing message and archives the
 session. Open questions go in the handoff. Only work that archiving would lose keeps the session open.
 
 A Claude Code session left for over an hour loses its prompt cache, so its next message pays to write the whole
