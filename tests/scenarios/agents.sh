@@ -75,6 +75,7 @@ assert 'anthropic' in oc['disabled_providers']
 settings = json.loads((h/'.claude/settings.json').read_text())
 assert settings['enabledPlugins']['codex@openai-codex'] is True
 assert settings['remoteControlAtStartup'] is True
+assert settings['cleanupPeriodDays'] == 3650
 assert settings['extraKnownMarketplaces']['openai-codex']['source']['repo'] == 'openai/codex-plugin-cc'
 for name in ['rea','craft-anything']:
     assert codex['mcp_servers'][name]['default_tools_approval_mode'] == 'prompt'
@@ -144,6 +145,7 @@ setup work
 mkdir -p ~/.claude/skills/caveman ~/.config/opencode ~/.codex ~/.config/project-wiki
 echo local > ~/.claude/skills/caveman/SKILL.md
 echo '# local' > ~/.claude/CLAUDE.md
+echo '{"cleanupPeriodDays": 60}' > ~/.claude/settings.json
 echo '# notes' > ~/.codex/AGENTS.md
 echo 'approval_policy = "never"' > ~/.codex/config.toml
 echo '{"hooks":{"Stop":[{"hooks":[]}]}}' > ~/.codex/hooks.json
@@ -151,10 +153,11 @@ echo 'local login' > ~/.codex/auth.json
 echo '# local wiki routing' > ~/.config/project-wiki/wikis
 echo '{"mcpServers":{"rea":{"command":"/bin/echo","args":["custom"]},"other":{"type":"http"}},"theme":"light"}' > ~/.claude.json
 printf '{\n // enterprise\n "model":"internal/model","permission":{"bash":"deny"},\n}\n' > ~/.config/opencode/opencode.jsonc
-before=$(sha256sum ~/.claude.json ~/.claude/CLAUDE.md ~/.codex/{hooks.json,config.toml,auth.json,AGENTS.md} ~/.config/opencode/opencode.jsonc ~/.config/project-wiki/wikis ~/.claude/skills/caveman/SKILL.md)
+before=$(sha256sum ~/.claude.json ~/.claude/{CLAUDE.md,settings.json} ~/.codex/{hooks.json,config.toml,auth.json,AGENTS.md} ~/.config/opencode/opencode.jsonc ~/.config/project-wiki/wikis ~/.claude/skills/caveman/SKILL.md)
 run_install
 run_install
 ok 'preserved work overrides' grep -q '"bash": "deny"' ~/.config/opencode/opencode.jsonc
+ok 'preserved transcript retention' grep -q '"cleanupPeriodDays": 60' ~/.claude/settings.json
 ok 'preserved approval choice' grep -q '"never"' ~/.codex/config.toml
 ok 'custom skill wins' grep -qx local ~/.agents/skills/caveman/SKILL.md
 ok 'custom server wins' grep -qx custom < <(agent-mcp rea)
