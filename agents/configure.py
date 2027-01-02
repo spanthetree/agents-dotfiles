@@ -399,6 +399,7 @@ def adapters(servers):
 
     def claude(d):
         d.setdefault('remoteControlAtStartup', True)  # setdefault: a local `false` stays
+        d.setdefault('cleanupPeriodDays', 3650)  # Claude Code deletes transcripts after 30 days; Codex keeps its own
         # plugins.yaml: declare each plugin's marketplace and enable it; setdefault keeps a local `false`
         for plugin in CATALOG['claude_plugins']:
             d.setdefault('extraKnownMarketplaces', {}).setdefault(

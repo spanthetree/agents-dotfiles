@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 - Claude Code starts every session with Remote Control on (`remoteControlAtStartup`). A machine that has it set to
   `false` in `~/.claude/settings.json` keeps it off.
+- Claude Code keeps session transcripts for ten years (`cleanupPeriodDays: 3650`) instead of deleting them after 30 days.
+  A machine that already sets a value in `~/.claude/settings.json` keeps it.
 - **Layers.** Skills, MCP servers, plugins and rules now merge by name from this repo, then `agents/` in a private repo
   named in `~/.config/agents-dotfiles/layer`, then `~/.config/agents-dotfiles/`. Later wins, `skip:` goes without one,
   and `install.sh --check` prints what each layer changed. See [layers](docs/install.md#layers).
